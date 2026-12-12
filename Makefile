@@ -6,7 +6,7 @@
 # `make` on its own lists what there is.
 
 .DEFAULT_GOAL := help
-.PHONY: help connect devices backup backup-state debloat restore remove reinstall launcher \
+.PHONY: help connect devices backup backup-state debloat restore remove reinstall clean-cache launcher \
 	launcher-set launcher-stock reboot lint
 
 SHELLCHECK ?= shellcheck
@@ -56,6 +56,9 @@ remove: ## Disable/uninstall one app, after a preview (PKG=<package>, or search)
 reinstall: ## Bring one app back from the backup, after a preview (PKG=<package>, or search)
 	@pkg="$(PKG)"; [ -n "$$pkg" ] || pkg=$$(make/pick-package.sh reinstall $(BACKUP)) || exit 1; \
 	make/preview-then-apply.sh ./shield-restore.sh $(BACKUP) --only "$$pkg"
+
+clean-cache: ## Show free space and the biggest app caches, then ask before clearing them
+	@make/preview-then-apply.sh ./shield-cache.sh
 
 launcher: ## Show the default launcher and the ones available
 	@./shield-launcher.sh status

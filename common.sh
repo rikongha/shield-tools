@@ -46,5 +46,6 @@ require_device() {
 
 latest_backup() {
   # shellcheck disable=SC2012 # backup dirs are our own YYYYMMDD-HHMMSS names
-  ls -1d "$BACKUP_ROOT"/2*/ 2>/dev/null | sort | tail -1 | sed 's:/$::'
+  # `|| true`: with no backups yet, ls fails and pipefail would end the caller silently.
+  { ls -1d "$BACKUP_ROOT"/2*/ 2>/dev/null || true; } | sort | tail -1 | sed 's:/$::'
 }

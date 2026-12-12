@@ -38,6 +38,12 @@ your terminal app, then restart it. If several devices are connected,
 
 ## Usage
 
+**Back up first.** `shield-debloat.sh` (dry run included) stops with
+`error: no backup found` until `backups/` holds at least one backup. The backup is what
+makes everything here undoable: `shield-restore.sh` reads it, and user-installed apps are
+only uninstalled if their APK is in it. One backup is enough to start; take a new one after
+installing apps you may later remove.
+
 ```sh
 ./shield-backup.sh               # 1. snapshot package state + APKs of user-installed apps
 ./shield-debloat.sh              # 2. dry run: shows exactly what would change
@@ -62,6 +68,18 @@ Just one app:
 
 `--only` uses the same safety checks (protected list, backup required) and leaves the
 animation speed, launcher and settings alone.
+
+Free storage by clearing every app's cache (no backup needed):
+
+```sh
+./shield-cache.sh                # dry run: free space and the 10 biggest app caches
+./shield-cache.sh --apply        # clear them
+```
+
+Only caches go: settings, logins and app data stay, and apps rebuild their caches as they
+need them. A nearly full `/data` slows the SHIELD's flash storage down, so this is worth
+doing when free space gets low, not just for the space. Streaming apps refill their caches
+fastest (Stremio can grow to several GB); most let you cap the cache size in their settings.
 
 Change the launcher (defaults to [Projectivy Launcher](https://play.google.com/store/apps/details?id=com.spocky.projengmenu)):
 
@@ -88,11 +106,39 @@ make reboot                        # 4.
 make restore                       # undo: preview, then asks (BACKUP=backups/... for an older one)
 make remove                        # one app: search by name, pick it, preview, ask (or PKG=<package>)
 make reinstall                     # bring one app back from the backup, same way
+make clean-cache                   # free storage: show the biggest app caches, then ask to clear them
 make launcher-set                  # switch to Projectivy (PKG=<package>, DISABLE_STOCK=1), asks first
 make launcher-stock                # back to the stock launcher, asks first
 ```
 
 `SHIELD=<ip>[:port]` picks the device for any target when several are connected.
+
+#### Removing one app
+
+`make remove` handles one package per run. Either name it:
+
+```sh
+make remove PKG=com.plexapp.android
+```
+
+or run `make remove` on its own and type part of the name when asked. If several packages
+match, it numbers them and you pick one:
+
+```text
+$ make remove
+Search installed apps (part of the name): plex
+  1) com.plexapp.android
+  2) com.plexapp.mediaserver.smb
+Pick a number: 1
+```
+
+Either way you then see the preview and the `Apply these changes? [y/N]` prompt. An app
+often ships as more than one package (Plex has the app and Plex Media Server), so run it
+once per package. `make reinstall` works the same way in reverse.
+
+System apps are only disabled. User-installed apps are **uninstalled**, which deletes
+their data on the SHIELD (logins, settings, a Plex Media Server library). The backup keeps
+only the APK, so `make reinstall` brings the app back but not its data.
 
 ## What each script does
 
@@ -101,6 +147,7 @@ make launcher-stock                # back to the stock launcher, asks first
 | `shield-backup.sh [--no-apks]`                        | Nothing on the device. Saves installed/enabled/disabled package lists, the default launcher, animation and screensaver settings, and pulls the APKs (including split APKs) of user-installed apps to `backups/<timestamp>/`.                              |
 | `shield-debloat.sh [--only <pkg>] [--apply]`          | For each package in the list: **system apps are disabled** (`pm disable-user`, nothing deleted). **User-installed apps are uninstalled**, but only if their APK is in the latest backup. Sets animation scales to `0.5`. Refuses to run without a backup. |
 | `shield-restore.sh [backup] [--only <pkg>] [--apply]` | Reinstalls missing apps (from the device itself or the backed-up APKs), re-enables/re-disables packages to match the backup, restores the launcher and settings. Apps installed after the backup are only reported, never removed.                        |
+| `shield-cache.sh [--apply]`                           | Clears every app's cache (`pm trim-caches`). Settings, logins and app data are kept. Needs no backup, because there is nothing to restore.                                                                                                                |
 | `shield-launcher.sh`                                  | Sets the default HOME activity; optionally disables the stock launcher.                                                                                                                                                                                   |
 
 ## Customising
