@@ -38,6 +38,12 @@ your terminal app, then restart it. If several devices are connected,
 
 ## Usage
 
+**Back up first.** `shield-debloat.sh` (dry run included) stops with
+`error: no backup found` until `backups/` holds at least one backup. The backup is what
+makes everything here undoable: `shield-restore.sh` reads it, and user-installed apps are
+only uninstalled if their APK is in it. One backup is enough to start; take a new one after
+installing apps you may later remove.
+
 ```sh
 ./shield-backup.sh               # 1. snapshot package state + APKs of user-installed apps
 ./shield-debloat.sh              # 2. dry run: shows exactly what would change
@@ -93,6 +99,33 @@ make launcher-stock                # back to the stock launcher, asks first
 ```
 
 `SHIELD=<ip>[:port]` picks the device for any target when several are connected.
+
+#### Removing one app
+
+`make remove` handles one package per run. Either name it:
+
+```sh
+make remove PKG=com.plexapp.android
+```
+
+or run `make remove` on its own and type part of the name when asked. If several packages
+match, it numbers them and you pick one:
+
+```text
+$ make remove
+Search installed apps (part of the name): plex
+  1) com.plexapp.android
+  2) com.plexapp.mediaserver.smb
+Pick a number: 1
+```
+
+Either way you then see the preview and the `Apply these changes? [y/N]` prompt. An app
+often ships as more than one package (Plex has the app and Plex Media Server), so run it
+once per package. `make reinstall` works the same way in reverse.
+
+System apps are only disabled. User-installed apps are **uninstalled**, which deletes
+their data on the SHIELD (logins, settings, a Plex Media Server library). The backup keeps
+only the APK, so `make reinstall` brings the app back but not its data.
 
 ## What each script does
 
